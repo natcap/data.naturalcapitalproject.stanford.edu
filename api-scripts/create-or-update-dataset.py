@@ -539,7 +539,7 @@ def _package_type(gmm_yml, config_yml, collection_tags):
 
 def main(ckan_url, ckan_apikey, gmm_yaml_path, private=False, group=None,
          auth=None, verify_ssl=True):
-    with open(gmm_yaml_path) as yaml_file:
+    with open(gmm_yaml_path, encoding='utf-8') as yaml_file:
         LOGGER.info(f"Loading geometamaker yaml from {gmm_yaml_path}")
         gmm_yaml = yaml.load(yaml_file.read(), Loader=yaml.Loader)
 
