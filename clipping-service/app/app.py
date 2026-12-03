@@ -377,6 +377,8 @@ def clip():
             # Make sure pixel sizes are floats.
             target_cellsize = list(map(float, parameters["target_cellsize"]))
         except KeyError:
+            # User did not provide a target cell size, so we should infer it
+            # from the source raster and the target projection.
             target_cellsize = _default_target_cellsize(
                 source_file_path, source_file_info, target_bbox,
                 warping_kwargs.get('target_projection_wkt'))
