@@ -5,7 +5,7 @@ FROM node:26-alpine AS mapboxgl-legend-builder
 WORKDIR /tmp/mapbox-gl-legend
 RUN apk add git && \
   git clone https://github.com/natcap/mapbox-gl-legend.git . && \
-  git checkout 5248296bdb4c1bf24e526ef22af05ba49eb65fca && \
+  git checkout 088ffef815cb6eef0190f407492eb29526b80ca0 && \
   npm install && \
   npm run build
 
