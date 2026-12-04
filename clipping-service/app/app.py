@@ -213,6 +213,64 @@ def _align_bbox(bbox, raster_info):
     return target_bbox
 
 
+def _default_target_cellsize(source_file_path, source_file_info, bbox,
+                             target_projection_wkt):
+    """Choose a target cellsize when the user did not request one.
+
+    The source raster's pixel size is in the source SRS's units, so it can
+    only be reused directly when the target SRS is the same. Otherwise, ask
+    GDAL for the resolution that best preserves the source resolution within
+    the requested bounding box, expressed in the target SRS's units.
+
+    Args:
+        source_file_path (str): GDAL-readable path to the source raster.
+        source_file_info (dict): pygeoprocessing raster info for the source.
+        bbox (list): requested bounding box, [xmin, ymin, xmax, ymax], in the
+            source SRS.
+        target_projection_wkt (str): target projection in wkt, or None if
+            the raster is not being reprojected.
+
+    Returns:
+        A list of [pixel_width, pixel_height] in the target SRS's units.
+    """
+    source_cellsize = list(source_file_info['pixel_size'])
+    if target_projection_wkt is None:
+        return source_cellsize
+
+    source_srs = osr.SpatialReference()
+    source_srs.ImportFromWkt(source_file_info['projection_wkt'])
+    target_srs = osr.SpatialReference()
+    target_srs.ImportFromWkt(target_projection_wkt)
+    if source_srs.IsSame(target_srs):
+        return source_cellsize
+
+    # Warp as a VRT to get the target pixel size.  There are other ways to do this
+    # this (like to use osr.CoorindateTransformation), but as implemented it is
+    # trivial to read and maintain.
+    xmin, ymin, xmax, ymax = bbox
+    source_window_ds = gdal.Translate(
+        '', source_file_path, format='VRT', projWin=[xmin, ymax, xmax, ymin])
+    warped_window_ds = gdal.Warp(
+        '', source_window_ds, format='VRT', dstSRS=target_projection_wkt)
+    geotransform = warped_window_ds.GetGeoTransform()
+    target_cellsize = [geotransform[1], geotransform[5]]
+    warped_window_ds = None
+    source_window_ds = None
+
+    # Define here because it's only used in this scope.
+    def _srs_units(srs):
+        if srs.IsGeographic():
+            return srs.GetAngularUnitsName()
+        return srs.GetLinearUnitsName()
+
+    app.logger.info(
+        f"Reprojecting {source_srs.GetName()} to {target_srs.GetName()} "
+        f"with no cellsize given; converted source pixel size "
+        f"{source_cellsize} {_srs_units(source_srs)} to {target_cellsize} "
+        f"{_srs_units(target_srs)}")
+    return target_cellsize
+
+
 @app.route('/epsg_info', methods=['GET'])
 def epsg_info():
     epsg_code = request.args.get('epsg_code')
@@ -319,7 +377,11 @@ def clip():
             # Make sure pixel sizes are floats.
             target_cellsize = list(map(float, parameters["target_cellsize"]))
         except KeyError:
-            target_cellsize = source_file_info['pixel_size']
+            # User did not provide a target cell size, so we should infer it
+            # from the source raster and the target projection.
+            target_cellsize = _default_target_cellsize(
+                source_file_path, source_file_info, target_bbox,
+                warping_kwargs.get('target_projection_wkt'))
 
         # make sure the target cell's height is negative
         if not target_cellsize[1] < 0:
