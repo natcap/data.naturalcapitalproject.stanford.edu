@@ -1,0 +1,21 @@
+# Default policy if no rule matches
+defaults:
+  allow: true
+  # Note: folders are _not_ downloadable by default (assumes no zipfile created)
+    
+layers_to_preview:
+- Ecuador_3Ps_data_pkg/1_model_inputs/All_models/LULC/LULC_CUTv3_OilPalm.tif
+- Ecuador_3Ps_data_pkg/1_model_inputs/AOI/CUENCAS_AOI/CUENCAS_AOI.shp
+- Ecuador_3Ps_data_pkg/1_model_inputs/AOI/SNAP_RBY_PNY/SNAP_RBY_PNY.shp
+- Ecuador_3Ps_data_pkg/2_model_outputs/Carbon/c_storage_bas_LB.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/Habitat_quality/quality_c_lb2.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/Habitat_quality/deg_sum_c_lb2.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/NDR/n_total_export_LB.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/NDR/p_surface_export_LB.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/SDR/usle_LB_CAL.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/SDR/avoided_erosion_LB_CAL.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/SDR/avoided_export_LB_CAL.tif
+- Ecuador_3Ps_data_pkg/2_model_outputs/Tourism/PUD_5Km_outputs/PUD_5Km_outputs.shp
+- Ecuador_3Ps_data_pkg/3_postprocess/Avoided_erosion_value/ag_impact_LB.tif
+- Ecuador_3Ps_data_pkg/3_postprocess/Avoided_water_treatment_value/Human_consumption/LB_hc_ret_val_USD_ChilAdj_total.tif
+- Ecuador_3Ps_data_pkg/3_postprocess/Carbon/total_biomass_carbon_rental_value_LB.tif
