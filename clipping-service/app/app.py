@@ -213,6 +213,82 @@ def _align_bbox(bbox, raster_info):
     return target_bbox
 
 
+def _default_target_cellsize(source_file_path, source_file_info, bbox,
+                             target_projection_wkt):
+    """Choose a target cellsize when the user did not request one.
+
+    If the user's requested target SRS matches the source SRS, then we can
+    just use the original pixel size.
+
+    If the user's requested target SRS differs from the source SRS, we need
+    to find the resolution that best preserves the source resolution near the
+    center of the target bounding box, where this new resolution is in the
+    target projected units.
+
+    Args:
+        source_file_path (str): GDAL-readable path to the source raster.
+        source_file_info (dict): pygeoprocessing raster info for the source.
+        bbox (list): requested bounding box, [xmin, ymin, xmax, ymax], in the
+            source SRS units.
+        target_projection_wkt (str): target projection in wkt, or None if
+            the raster is not being reprojected.
+
+    Returns:
+        A list of [pixel_width, pixel_height] in the target SRS units.
+    """
+    source_cellsize = list(source_file_info['pixel_size'])
+    if target_projection_wkt is None:
+        return source_cellsize
+
+    source_srs = osr.SpatialReference()
+    source_srs.ImportFromWkt(source_file_info['projection_wkt'])
+    target_srs = osr.SpatialReference()
+    target_srs.ImportFromWkt(target_projection_wkt)
+    if source_srs.IsSame(target_srs):
+        return source_cellsize
+
+    # Sample a small window at the bbox center.  Using the whole bbox would
+    # give much coarser pixels on large extents.
+    # Same approach as natcap/invest#2874.
+    xmin, ymin, xmax, ymax = bbox
+    n_cols, n_rows = source_file_info['raster_size']
+    center_col, center_row = gdal.ApplyGeoTransform(
+        gdal.InvGeoTransform(source_file_info['geotransform']),
+        (xmin + xmax) / 2, (ymin + ymax) / 2)
+
+    # Clamp to the raster bounds in case the bbox extends past its edge.
+    window_size = min(10, n_cols, n_rows)
+    col_offset = max(0, min(int(center_col - window_size / 2),
+                            n_cols - window_size))
+    row_offset = max(0, min(int(center_row - window_size / 2),
+                            n_rows - window_size))
+    source_window_ds = gdal.Translate(
+        '', source_file_path, format='VRT',
+        srcWin=[col_offset, row_offset, window_size, window_size])
+
+    with gdal.config_option('CHECK_WITH_INVERT_PROJ', 'YES'):
+        transformer = gdal.Transformer(
+            source_window_ds, None, [f'DST_SRS={target_projection_wkt}'])
+        target_warp = gdal.SuggestedWarpOutput(source_window_ds, transformer)
+
+    geotransform = target_warp.geotransform
+    target_cellsize = [geotransform[1], geotransform[5]]
+    source_window_ds = None
+
+    # Define here because it's only used in this scope.
+    def _srs_units(srs):
+        if srs.IsGeographic():
+            return srs.GetAngularUnitsName()
+        return srs.GetLinearUnitsName()
+
+    app.logger.info(
+        f"Reprojecting {source_srs.GetName()} to {target_srs.GetName()} "
+        f"with no cellsize given; converted source pixel size "
+        f"{source_cellsize} {_srs_units(source_srs)} to {target_cellsize} "
+        f"{_srs_units(target_srs)}")
+    return target_cellsize
+
+
 @app.route('/epsg_info', methods=['GET'])
 def epsg_info():
     epsg_code = request.args.get('epsg_code')
@@ -319,7 +395,11 @@ def clip():
             # Make sure pixel sizes are floats.
             target_cellsize = list(map(float, parameters["target_cellsize"]))
         except KeyError:
-            target_cellsize = source_file_info['pixel_size']
+            # User did not provide a target cell size, so we should infer it
+            # from the source raster and the target projection.
+            target_cellsize = _default_target_cellsize(
+                source_file_path, source_file_info, target_bbox,
+                warping_kwargs.get('target_projection_wkt'))
 
         # make sure the target cell's height is negative
         if not target_cellsize[1] < 0:
