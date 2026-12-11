@@ -87,3 +87,10 @@ class NatcapPlugin(plugins.SingletonPlugin, toolkit.DefaultDatasetForm):
                 pass
 
         return search_params
+
+    def before_dataset_index(self, pkg_dict):
+        # Avoid the 32K limit for solr by dropping unnecessary keys from the pkg_dict
+        # Fields will appear in package metadata, but won't be indexed for search
+        for key in ('sources', 'mappreview'):
+            pkg_dict.pop(key, None)
+        return pkg_dict
