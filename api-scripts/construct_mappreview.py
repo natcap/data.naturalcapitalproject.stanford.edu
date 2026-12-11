@@ -345,11 +345,9 @@ def get_vector_layers_metadata(vector_resources):
     return filter(None, vector_layers)
 
 
-def add_to_vector_resources(url, vector_resources):
+def add_to_vector_resources(name, url, vector_resources):
     # If we're working with an mvt, we cannot request a HEAD on a
     # directory, so we need to get the metadata.json file instead
-    name = url.split('/')[-1]
-
     url_to_check = f"{url}/metadata.json"
 
     if not requests.head(url_to_check).ok:
@@ -393,8 +391,9 @@ def get_mappreview_metadata(resources, source_files, mappreview_sources=[]):
         # Identify a .mvt version of the vector for mapping onto the globe.
         # Ideally, .geojson should also be supported, but the mapbox JS
         # errors. So, for the moment, check for .mvt only.
+        name = url.split('/')[-1]
         possible_url = url.replace('.shp', '.mvt')
-        add_to_vector_resources(possible_url, vector_resources)
+        add_to_vector_resources(name, possible_url, vector_resources)
 
     layers = []
 
@@ -419,7 +418,7 @@ def get_mappreview_metadata(resources, source_files, mappreview_sources=[]):
             possible_url = (
                 f'{base}/{path_dirname}/'
                 f'{path_basename.replace(".shp", ".mvt")}')
-            add_to_vector_resources(possible_url, vector_resources)
+            add_to_vector_resources(path_basename, possible_url, vector_resources)
 
         for tif_source in [s for s in source_files if s.endswith('.tif')]:
             if mappreview_sources and tif_source not in mappreview_sources:
