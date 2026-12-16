@@ -137,6 +137,7 @@ if not api_settings.disable_cog:
 
     from dependencies import ColorMapParams
     from dependencies import DatasetPathParams
+    from extensions import boundsExtension
 
     cog = TilerFactory(
         reader=Reader,
@@ -156,6 +157,7 @@ if not api_settings.disable_cog:
             cogValidateExtension(),
             cogViewerExtension(),
             stacExtension(),
+            boundsExtension(),
         ],
     )
 
