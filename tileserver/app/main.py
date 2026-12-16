@@ -44,8 +44,6 @@ from titiler.extensions import cogViewerExtension
 from titiler.extensions import stacExtension
 from titiler.extensions import stacViewerExtension
 
-#from cache import setup_cache
-
 #logging.basicConfig(level=logging.INFO)
 LOGGER = logging.getLogger(__name__)
 
@@ -131,9 +129,6 @@ app = FastAPI(
 if not api_settings.disable_cog:
     if os.path.exists('/app'):
         sys.path.append('/app')
-
-    ## Setup Cache
-    #app.add_event_handler('startup', setup_cache)
 
     from dependencies import ColorMapParams
     from dependencies import DatasetPathParams
