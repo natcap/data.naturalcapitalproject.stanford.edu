@@ -21,6 +21,7 @@ from fastapi import Security
 from fastapi.security.api_key import APIKeyQuery
 from rio_tiler.io import Reader
 from rio_tiler.io import STACReader
+from middleware import TileScaleMiddleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import HTMLResponse
@@ -32,6 +33,7 @@ from titiler.core.errors import add_exception_handlers
 from titiler.core.errors import DEFAULT_STATUS_CODES
 from titiler.core.factory import AlgorithmFactory
 from titiler.core.factory import MultiBaseTilerFactory
+from titiler.core.factory import TilerFactory
 from titiler.core.factory import TMSFactory
 from titiler.core.middleware import CacheControlMiddleware
 from titiler.core.middleware import LoggerMiddleware
@@ -130,7 +132,6 @@ if not api_settings.disable_cog:
 
     from dependencies import ColorMapParams
     from dependencies import DatasetPathParams
-    from routes import TilerFactory
 
     cog = TilerFactory(
         reader=Reader,
@@ -241,6 +242,8 @@ if api_settings.debug:
 
 if api_settings.lower_case_query_parameters:
     app.add_middleware(LowerCaseQueryStringMiddleware)
+
+app.add_middleware(TileScaleMiddleware)
 
 
 @app.get(
