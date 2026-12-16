@@ -6,7 +6,7 @@ COPY ./app /app
 # As of titiler 2.3, the image runs as a nonroot user and its venv doesn't
 # include pip, so we need to be root to bootstrap pip and install into it.
 USER root
-RUN python -m ensurepip && python -m pip install --no-cache-dir matplotlib aiocache[redis] pydantic-settings google-cloud-logging "gunicorn>=22"
+RUN python -m ensurepip && python -m pip install --no-cache-dir matplotlib google-cloud-logging "gunicorn>=22"
 USER nonroot
 
 ENV HOST=0.0.0.0
