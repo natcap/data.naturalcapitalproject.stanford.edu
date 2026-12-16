@@ -143,6 +143,15 @@ if not api_settings.disable_cog:
         router_prefix="/cog",
         colormap_dependency=ColorMapParams,
         path_dependency=DatasetPathParams,
+        # Without these, every time GDAL opens a COG it requests a directory
+        # listing and probes for sidecar files (.aux.xml, .ovr, ...) that we
+        # never publish.  Our COGs are self-contained, so skip all of that.
+        # Setting these as container env vars didn't take effect in testing,
+        # so they're passed per-request here instead.
+        environment_dependency=lambda: {
+            "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+            "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
+        },
         extensions=[
             cogValidateExtension(),
             cogViewerExtension(),
