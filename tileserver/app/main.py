@@ -340,8 +340,11 @@ def landing(request: Request):
 
 if __name__ == '__main__':
     import uvicorn
+    # Passing the app object rather than the 'main:app' import string matters
+    # here.  We're running as __main__, so an import string would make uvicorn
+    # import (and execute) this whole file a second time at startup.
     uvicorn.run(
-        'main:app',
+        app,
         host=os.environ.get('HOST', '127.0.0.1'),
         port=int(os.environ.get('PORT', 8000)),
         log_level='info',
