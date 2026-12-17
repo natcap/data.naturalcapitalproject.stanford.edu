@@ -84,6 +84,9 @@ jobs:
                   service: titiler
                   image: ${{ env.REGISTRY_URL }}:${{ github.sha }}
                   region: us-west1
+                  # The titiler base image runs as nonroot (as of 2.3), which
+                  # may not be able to bind privileged ports like 80.
+                  flags: '--port=8000'
                   env_vars: |-
                       WORKERS_PER_CORE=1
                       FORWARDED_ALLOW_IPS=*
