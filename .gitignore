@@ -2,3 +2,4 @@ api-scripts/env/
 api-scripts/one-off-scripts/env*
 *.pyc
 __pycache__/
+.env
