@@ -139,6 +139,13 @@ if not api_settings.disable_cog:
         router_prefix="/cog",
         colormap_dependency=ColorMapParams,
         path_dependency=DatasetPathParams,
+        # As of titiler 2.x, the tilejson endpoint adds `raster_layers: {}`.
+        # Mapbox GL expects `raster_layers` to be a list (it uses it for
+        # raster-array sources), so it throws on the empty dict and our CKAN
+        # map preview never draws any raster layers.  Returning None here
+        # makes titiler drop the field, since the tilejson route excludes
+        # None values.
+        get_renders=lambda src_dst: None,
         # Without these, every time GDAL opens a COG it requests a directory
         # listing and probes for sidecar files (.aux.xml, .ovr, ...) that we
         # never publish.  Our COGs are self-contained, so skip all of that.
